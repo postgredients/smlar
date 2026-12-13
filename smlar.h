@@ -122,6 +122,7 @@ StatCache *initStatCache(MemoryContext ctx);
 void getHashStatCache(StatCache *stat, MemoryContext ctx, size_t n);
 
 void	resetStatCache(void);
+uint32_t getStatCacheGeneration(void);
 StatElem  *findStat(StatCache *stat, Datum query, StatElem *low);
 StatElem  *fingArrayStat(void *cache, Oid typoid, Datum query, StatElem *low);
 StatCache *getStat(void *cache, size_t n);

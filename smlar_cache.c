@@ -27,6 +27,10 @@ typedef struct ArrayCache {
 	ArrayCacheEntry		*tail;
 	ArrayCacheEntry*	entries[ NENTRIES ];
 	StatCache			*DocStat;
+	/* generation of the global stat cache when DocStat was cached:
+	 * if resetStatCache ran in between, DocStat is stale/freed and must
+	 * be ignored (resetStatCache free()s a persistent cache behind it). */
+	uint32				docStatGeneration;
 } ArrayCache;
 
 static void
@@ -256,9 +260,16 @@ fingArrayStat(void *cache, Oid typoid, Datum query, StatElem *low)
 		return NULL;
 
 	ac = (ArrayCache*) cache;
+	if ( ac->DocStat != NULL &&
+		 ac->docStatGeneration != getStatCacheGeneration() )
+	{
+		/* cached DocStat is stale (resetStatCache has run since); drop it */
+		ac->DocStat = NULL;
+	}
 	if ( ac->DocStat == NULL )
 	{
 		ac->DocStat = initStatCache(ac->ctx);
+		ac->docStatGeneration = getStatCacheGeneration();
 		low = NULL;
 	}
 
@@ -277,8 +288,17 @@ getStat(void *cache, size_t n)
 		return NULL;
 
 	ac = (ArrayCache*) cache;
+	if ( ac->DocStat != NULL &&
+		 ac->docStatGeneration != getStatCacheGeneration() )
+	{
+		/* cached DocStat is stale (resetStatCache has run since); drop it */
+		ac->DocStat = NULL;
+	}
 	if ( ac->DocStat == NULL )
+	{
 		ac->DocStat = initStatCache(ac->ctx);
+		ac->docStatGeneration = getStatCacheGeneration();
+	}
 
 	getHashStatCache(ac->DocStat, ac->ctx, n);
 
