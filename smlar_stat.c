@@ -9,6 +9,17 @@
 
 static StatCache *PersistentDocStat = NULL;
 
+/* Bumped on every stat-cache reset so per-call-site caches can detect
+ * that their cached DocStat pointer is stale (resetStatCache frees the
+ * persistent cache behind ArrayCache->DocStat / fn_extra pointers). */
+static uint32_t	statCacheGeneration = 0;
+
+uint32_t
+getStatCacheGeneration(void)
+{
+	return statCacheGeneration;
+}
+
 static void*
 cacheAlloc(MemoryContext ctx, size_t size)
 {
@@ -165,6 +176,7 @@ resetStatCache(void)
 	}
 
 	PersistentDocStat = NULL;
+	statCacheGeneration++;
 }
 
 StatElem  *
